@@ -285,25 +285,31 @@ func _build_play(root: Control) -> void:
 
 	# Crown + best (left)
 	var crown := CrownIcon.new()
-	crown.position = Vector2(22, 28)
-	crown.size = Vector2(96, 80)
+	crown.position = Vector2(18, 22)
+	crown.size = Vector2(112, 92)
 	crown.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(crown)
-	best_lbl = _label("0", font_black, 58, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	best_lbl.position = Vector2(124, 42)
-	best_lbl.size = Vector2(280, 64)
+	best_lbl = _label("0", font_black, 64, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	best_lbl.position = Vector2(138, 40)
+	best_lbl.size = Vector2(300, 70)
+	best_lbl.add_theme_color_override("font_shadow_color", Color(0.45, 0.25, 0.0, 0.45))
+	best_lbl.add_theme_constant_override("shadow_offset_x", 0)
+	best_lbl.add_theme_constant_override("shadow_offset_y", 3)
 	best_lbl.add_theme_color_override("font_outline_color", Color("#8a4a00"))
 	best_lbl.add_theme_constant_override("outline_size", 0)
 	hud.add_child(best_lbl)
 
 	# Huge centered score, no wave label.
-	score_lbl = _label("0", font_black, 104, Color.WHITE)
+	score_lbl = _label("0", font_black, 124, Color.WHITE)
 	score_lbl.set_anchors_preset(PRESET_TOP_WIDE)
-	score_lbl.offset_top = 100
-	score_lbl.offset_bottom = 210
+	score_lbl.offset_top = 108
+	score_lbl.offset_bottom = 230
 	score_lbl.offset_left = 0
 	score_lbl.offset_right = 0
 	score_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	score_lbl.add_theme_color_override("font_shadow_color", Color(0.09, 0.14, 0.38, 0.45))
+	score_lbl.add_theme_constant_override("shadow_offset_x", 0)
+	score_lbl.add_theme_constant_override("shadow_offset_y", 7)
 	hud.add_child(score_lbl)
 
 	# Thin outlined gear, top-right.
@@ -1165,32 +1171,52 @@ class CrownIcon extends Control:
 		if what == NOTIFICATION_RESIZED:
 			queue_redraw()
 
+	func _orb(cx: float, cy: float, r: float, gold: Color, deep: Color, lite: Color) -> void:
+		draw_circle(Vector2(cx, cy + 2.0), r, deep)
+		draw_circle(Vector2(cx, cy), r * 0.92, gold)
+		draw_circle(Vector2(cx - r * 0.28, cy - r * 0.32), r * 0.34, lite)
+
 	func _draw() -> void:
-		# Chunky toy crown — original, with a thick gold lip and round orbs.
 		var w := size.x
 		var h := size.y
 		var gold := Color("#ffd24a")
-		var deep := Color("#c27a10")
-		var lite := Color("#fff1a0")
-		var band := Rect2(w * 0.06, h * 0.62, w * 0.88, h * 0.30)
-		BlockDraw.fill_round(self, Rect2(band.position + Vector2(0, 5), band.size), 8.0, deep)
-		BlockDraw.fill_round(self, band, 8.0, gold)
-		# Five points.
-		var bases: Array[float] = [0.14, 0.32, 0.50, 0.68, 0.86]
-		var heights: Array[float] = [0.42, 0.22, 0.08, 0.22, 0.42]
-		for i in range(5):
-			var cx: float = w * bases[i]
-			var top: float = h * heights[i]
+		var deep := Color("#c47a10")
+		var lite := Color("#fff3a8")
+		# Five points (back, under the band).
+		var tips: Array = [
+			[0.13, 0.40, 0.10],
+			[0.31, 0.24, 0.10],
+			[0.50, 0.08, 0.13],
+			[0.69, 0.24, 0.10],
+			[0.87, 0.40, 0.10],
+		]
+		for tip in tips:
+			var cx: float = w * float(tip[0])
+			var top: float = h * float(tip[1])
+			var half: float = w * float(tip[2])
 			var pts := PackedVector2Array([
-				Vector2(cx - w * 0.09, h * 0.66),
+				Vector2(cx - half, h * 0.68),
 				Vector2(cx, top),
-				Vector2(cx + w * 0.09, h * 0.66),
+				Vector2(cx + half, h * 0.68),
 			])
-			draw_colored_polygon(pts, gold if i != 2 else lite)
-			draw_circle(Vector2(cx, top), w * 0.085, Color("#f3c43a"))
-			draw_circle(Vector2(cx, top), w * 0.06, lite)
-		# Band highlight.
-		BlockDraw.fill_round(self, Rect2(band.position + Vector2(8, 4), Vector2(band.size.x * 0.45, 6)), 3.0, lite)
+			draw_colored_polygon(pts, deep)
+			var pts2 := PackedVector2Array([
+				Vector2(cx - half * 0.86, h * 0.66),
+				Vector2(cx, top + 2.0),
+				Vector2(cx + half * 0.86, h * 0.66),
+			])
+			draw_colored_polygon(pts2, gold if float(tip[0]) != 0.5 else lite)
+		# Band sits over the point bases.
+		var band := Rect2(w * 0.05, h * 0.60, w * 0.90, h * 0.30)
+		BlockDraw.fill_round(self, Rect2(band.position + Vector2(0, 5), band.size), 10.0, deep)
+		BlockDraw.fill_round(self, band, 10.0, gold)
+		BlockDraw.fill_round(self, Rect2(band.position + Vector2(12, 5), Vector2(band.size.x * 0.40, 6)), 3.0, lite)
+		# Orbs last, on the tips.
+		_orb(w * 0.13, h * 0.40, w * 0.085, gold, deep, lite)
+		_orb(w * 0.31, h * 0.24, w * 0.085, gold, deep, lite)
+		_orb(w * 0.50, h * 0.08, w * 0.11, lite, deep, Color.WHITE)
+		_orb(w * 0.69, h * 0.24, w * 0.085, gold, deep, lite)
+		_orb(w * 0.87, h * 0.40, w * 0.085, gold, deep, lite)
 
 
 class GearButton extends Button:

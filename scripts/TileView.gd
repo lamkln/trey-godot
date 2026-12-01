@@ -62,4 +62,4 @@ func _notification(what: int) -> void:
 func _draw() -> void:
 	var squish := 1.0 - press * 0.10
 	var rect := Rect2(Vector2((1.0 - squish) * size.x * 0.5, (1.0 - squish) * size.y * 0.35), size * squish)
-	BlockDraw.draw_cube(self, rect, Types.color_of(type_id), buried, gold_ring)
+	BlockDraw.draw_cube(self, rect, Types.color_of(type_id), buried, gold_ring, type_id)

@@ -4,7 +4,8 @@ A free triple-tile puzzle for the phone. Tap uncovered tiles from a layered pile
 
 This is a Godot 4.3 (GDScript) port of the web game at [lamkln/trey](https://github.com/lamkln/trey). Same mechanic, same local “ad harvest” loop, fake ads only.
 
-**Play the web build:** <https://lamkln.github.io/trey-godot/>
+**Play the web build:** <https://lamkln.github.io/trey-godot/>  
+**Android debug APK:** <https://github.com/lamkln/trey-godot/releases/latest>
 
 Not affiliated with Block Blast or any commercial title. The look is original artwork inspired by bright plastic puzzle cubes. No official assets, names, or logos are used.
 

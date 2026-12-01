@@ -14,3 +14,7 @@ build/android/
 
 # Godot may import files dropped in docs/; they are not needed on Pages.
 docs/*.import
+
+compare.png.import
+preview-menu.png.import
+preview.png.import

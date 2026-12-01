@@ -67,4 +67,4 @@ func _draw() -> void:
 	var col := Types.color_of(type_id)
 	if clearing > 0.0:
 		col.a = 1.0 - clearing
-	BlockDraw.draw_cube(self, rect, col, false, is_pair and clearing <= 0.0)
+	BlockDraw.draw_cube(self, rect, col, false, is_pair and clearing <= 0.0, type_id)

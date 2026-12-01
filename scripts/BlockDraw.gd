@@ -1,42 +1,48 @@
 class_name BlockDraw
 extends Object
 
-## Original plastic-cube look: hard top-left light, thick dark bottom
-## lip, flatter inner face, tight corner radius, color only (no glyphs).
+## Plastic cube: raised body offset to leave a thick dark lip on the
+## bottom and right, lighter top-left face. Original look.
 
-static func draw_cube(ci: CanvasItem, rect: Rect2, base: Color, buried: bool = false, gold_ring: bool = false) -> void:
+static func draw_cube(ci: CanvasItem, rect: Rect2, base: Color, buried: bool = false, gold_ring: bool = false, type_id: String = "") -> void:
 	var s := minf(rect.size.x, rect.size.y)
-	var radius := clampf(s * 0.14, 5.0, 12.0)
-	var lip_h := clampf(s * 0.16, 5.0, 13.0)
-	var dark := Color(base.r * 0.34, base.g * 0.28, base.b * 0.20, 1.0)
-	var mid := base.darkened(0.04)
-	var face := base.lerp(Color(1, 1, 0.90), 0.22)
-	var light := base.lerp(Color(1, 1, 0.85), 0.62)
+	var radius := clampf(s * 0.13, 4.0, 11.0)
+	var lip_w := clampf(s * 0.16, 5.0, 13.0)
+	var lip_h := clampf(s * 0.18, 5.5, 15.0)
+	var dark := Color(base.r * 0.30, base.g * 0.24, base.b * 0.16, 1.0)
+	var mid := base
+	var face := base.lerp(Color(1, 1, 0.94), 0.12)
+	var light := base.lerp(Color(1, 1, 0.96), 0.55)
 
-	# Bottom lip (the hard dark shelf).
-	var lip := Rect2(rect.position + Vector2(0, lip_h * 0.25), rect.size)
-	fill_round(ci, lip, radius, dark)
+	# Full-footprint lip (the dark shelf).
+	fill_round(ci, rect, radius, dark)
 
-	# Body.
-	var body := Rect2(rect.position, Vector2(rect.size.x, rect.size.y - lip_h * 0.35))
+	# Raised body, flush top-left so the lip shows only at bottom + right.
+	var body := Rect2(rect.position, Vector2(rect.size.x - lip_w, rect.size.y - lip_h))
 	fill_round(ci, body, radius, mid)
+	# Light top + left walls on the body.
+	var wall := clampf(s * 0.055, 2.0, 5.0)
+	var wall_col := base.lerp(Color(1, 1, 0.96), 0.40)
+	fill_round(ci, Rect2(body.position, Vector2(body.size.x, wall * 1.1)), radius, wall_col)
+	fill_round(ci, Rect2(body.position, Vector2(wall * 1.1, body.size.y)), radius, Color(wall_col.r, wall_col.g, wall_col.b, 0.85))
 
-	# Tight inner face, shifted up so the bottom lip stays visible.
-	var pad_x := clampf(s * 0.09, 3.0, 8.0)
-	var pad_top := clampf(s * 0.07, 2.5, 7.0)
-	var pad_bot := clampf(s * 0.20, 6.0, 16.0)
+	# Inner face — flatter, slightly inset.
+	var pad := clampf(s * 0.07, 2.2, 6.0)
 	var face_rect := Rect2(
-		rect.position + Vector2(pad_x, pad_top),
-		Vector2(rect.size.x - pad_x * 2.0, rect.size.y - pad_top - pad_bot)
+		body.position + Vector2(pad * 0.85, pad * 0.75),
+		Vector2(body.size.x - pad * 1.55, body.size.y - pad * 1.65)
 	)
 	if face_rect.size.x > 4.0 and face_rect.size.y > 4.0:
-		fill_round(ci, face_rect, maxf(2.0, radius * 0.62), face)
-		# Thin top-edge highlight only (not a candy-gloss blob).
+		fill_round(ci, face_rect, maxf(2.0, radius * 0.55), face)
+		# Thin highlight dash only (no candy blob).
 		var hi := Rect2(
-			face_rect.position + Vector2(face_rect.size.x * 0.10, 2.0),
-			Vector2(face_rect.size.x * 0.52, maxf(2.5, s * 0.055))
+			face_rect.position + Vector2(face_rect.size.x * 0.10, 1.5),
+			Vector2(face_rect.size.x * 0.46, maxf(2.0, s * 0.05))
 		)
-		fill_round(ci, hi, hi.size.y * 0.5, Color(light.r, light.g, light.b, 0.45))
+		fill_round(ci, hi, hi.size.y * 0.45, Color(light.r, light.g, light.b, 0.5))
+
+	if not buried and type_id != "":
+		Types.draw_glyph(ci, face_rect if face_rect.size.x > 4.0 else body, type_id)
 
 	if buried:
 		fill_round(ci, rect, radius, Color(0.07, 0.09, 0.20, 0.84))
@@ -59,15 +65,12 @@ static func fill_round(ci: CanvasItem, rect: Rect2, radius: float, color: Color)
 
 
 static func stroke_round(ci: CanvasItem, rect: Rect2, radius: float, color: Color, width: float) -> void:
-	# Draw a ring as outer fill minus inner fill by drawing a thick frame.
 	var w := width
 	var r := minf(radius, minf(rect.size.x, rect.size.y) * 0.5)
-	# Top, bottom, left, right bars.
 	ci.draw_rect(Rect2(rect.position + Vector2(r, 0), Vector2(rect.size.x - r * 2.0, w)), color)
 	ci.draw_rect(Rect2(rect.position + Vector2(r, rect.size.y - w), Vector2(rect.size.x - r * 2.0, w)), color)
 	ci.draw_rect(Rect2(rect.position + Vector2(0, r), Vector2(w, rect.size.y - r * 2.0)), color)
 	ci.draw_rect(Rect2(rect.position + Vector2(rect.size.x - w, r), Vector2(w, rect.size.y - r * 2.0)), color)
-	# Corner arcs approximated with short arc polylines.
 	_arc(ci, rect.position + Vector2(r, r), r - w * 0.5, PI, PI * 1.5, color, w)
 	_arc(ci, rect.position + Vector2(rect.size.x - r, r), r - w * 0.5, PI * 1.5, PI * 2.0, color, w)
 	_arc(ci, rect.position + Vector2(rect.size.x - r, rect.size.y - r), r - w * 0.5, 0.0, PI * 0.5, color, w)

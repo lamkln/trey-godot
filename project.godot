@@ -8,7 +8,7 @@ config_version=5
 
 config/name="Trey"
 config/description="Triple-tile puzzle with simulated ad-harvest logic. Original game; not affiliated with Block Blast or any commercial title."
-config/version="1.0.0"
+config/version="1.0.1"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
 boot_splash/bg_color=Color(0.263, 0.341, 0.678, 1)
