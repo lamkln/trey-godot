@@ -2,23 +2,36 @@ class_name BlockDraw
 extends Object
 
 ## Draw original cube PNGs (bevel plastic, color-only).
+## Buried tiles are navy cells with only a faint type-color hint.
 
 static func draw_cube(ci: CanvasItem, rect: Rect2, base: Color, buried: bool = false, gold_ring: bool = false, type_id: String = "") -> void:
+	var s := minf(rect.size.x, rect.size.y)
+	var radius := clampf(s * 0.12, 3.0, 10.0)
+	if buried:
+		fill_round(ci, rect, radius, Color("#1c2448"))
+		var tint := base
+		tint.a = 0.16
+		fill_round(ci, rect, radius, tint)
+		# thin inner edge so a stack of covered tiles still reads as a grid
+		var edge := Color(1, 1, 1, 0.05)
+		ci.draw_rect(Rect2(rect.position + Vector2(2, 2), Vector2(rect.size.x - 4, 1.2)), edge)
+		return
 	var tex: Texture2D = Types.texture_of(type_id) if type_id != "" else null
 	if tex:
 		ci.draw_texture_rect(tex, rect, false)
 	else:
-		var s := minf(rect.size.x, rect.size.y)
-		var radius := clampf(s * 0.12, 4.0, 11.0)
 		fill_round(ci, rect, radius, base)
-	if buried:
-		var s2 := minf(rect.size.x, rect.size.y)
-		fill_round(ci, rect, clampf(s2 * 0.12, 4.0, 11.0), Color(0.07, 0.09, 0.20, 0.72))
 	if gold_ring:
-		var s3 := minf(rect.size.x, rect.size.y)
-		var radius := clampf(s3 * 0.12, 4.0, 11.0)
 		stroke_round(ci, rect.grow(3.0), radius + 3.0, Color(1.0, 0.82, 0.29), 3.0)
 		stroke_round(ci, rect.grow(5.0), radius + 5.0, Color(1.0, 0.95, 0.63, 0.7), 1.5)
+
+
+static func draw_well(ci: CanvasItem, rect: Rect2) -> void:
+	var s := minf(rect.size.x, rect.size.y)
+	var radius := clampf(s * 0.12, 3.0, 10.0)
+	fill_round(ci, rect, radius, Color("#242c54"))
+	var edge := Color(1, 1, 1, 0.06)
+	ci.draw_rect(Rect2(rect.position + Vector2(2, 2), Vector2(rect.size.x - 4, 1.2)), edge)
 
 
 static func fill_round(ci: CanvasItem, rect: Rect2, radius: float, color: Color) -> void:

@@ -1,8 +1,8 @@
 extends Control
 
 const TRAY_SIZE := 7
-const FLY_SEC := 0.26
-const CLEAR_SEC := 0.20
+const FLY_SEC := 0.32
+const CLEAR_SEC := 0.30
 const BG_TOP := Color("#4357ad")
 const BG_BOT := Color("#5571bf")
 const BOARD_NAVY := Color("#242c54")
@@ -22,6 +22,7 @@ var brain: Brain
 var font_black: Font
 var font_extrabold: Font
 var font_bold: Font
+var font_italic: Font
 
 var screen := "menu"
 var tiles: Array = []
@@ -84,6 +85,7 @@ func _ready() -> void:
 	font_black = load("res://assets/fonts/Nunito-Black.ttf")
 	font_extrabold = load("res://assets/fonts/Nunito-ExtraBold.ttf")
 	font_bold = load("res://assets/fonts/Nunito-Bold.ttf")
+	font_italic = load("res://assets/fonts/Nunito-BlackItalic.ttf")
 	brain = Brain.new()
 	Sfx.set_muted(bool(brain.store.get("muted", false)))
 	brain.set_vibration_off(OS.get_name() != "Android" and OS.get_name() != "iOS")
@@ -300,13 +302,13 @@ func _build_play(root: Control) -> void:
 
 	# Crown + best (left)
 	var crown := CrownIcon.new()
-	crown.position = Vector2(18, 22)
-	crown.size = Vector2(112, 92)
+	crown.position = Vector2(16, 24)
+	crown.size = Vector2(96, 75)
 	crown.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(crown)
-	best_lbl = _label("0", font_black, 64, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
-	best_lbl.position = Vector2(138, 40)
-	best_lbl.size = Vector2(300, 70)
+	best_lbl = _label("0", font_black, 70, GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	best_lbl.position = Vector2(118, 36)
+	best_lbl.size = Vector2(320, 74)
 	best_lbl.add_theme_color_override("font_shadow_color", Color(0.45, 0.25, 0.0, 0.45))
 	best_lbl.add_theme_constant_override("shadow_offset_x", 0)
 	best_lbl.add_theme_constant_override("shadow_offset_y", 3)
@@ -315,16 +317,16 @@ func _build_play(root: Control) -> void:
 	hud.add_child(best_lbl)
 
 	# Huge centered score, no wave label.
-	score_lbl = _label("0", font_black, 124, Color.WHITE)
+	score_lbl = _label("0", font_black, 132, Color.WHITE)
 	score_lbl.set_anchors_preset(PRESET_TOP_WIDE)
-	score_lbl.offset_top = 108
-	score_lbl.offset_bottom = 230
+	score_lbl.offset_top = 104
+	score_lbl.offset_bottom = 232
 	score_lbl.offset_left = 0
 	score_lbl.offset_right = 0
 	score_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	score_lbl.add_theme_color_override("font_shadow_color", Color(0.09, 0.14, 0.38, 0.45))
+	score_lbl.add_theme_color_override("font_shadow_color", Color(0.09, 0.14, 0.38, 0.55))
 	score_lbl.add_theme_constant_override("shadow_offset_x", 0)
-	score_lbl.add_theme_constant_override("shadow_offset_y", 7)
+	score_lbl.add_theme_constant_override("shadow_offset_y", 8)
 	hud.add_child(score_lbl)
 
 	# Thin outlined gear, top-right.
@@ -382,16 +384,21 @@ func _build_play(root: Control) -> void:
 		tray_row.add_child(slot)
 		slot_nodes.append(slot)
 
-	toast_lbl = _label("", font_black, 56, GOLD)
+	var toast_font: Font = font_italic if font_italic else font_black
+	toast_lbl = _label("", toast_font, 74, GOLD)
 	toast_lbl.set_anchors_preset(PRESET_CENTER)
-	toast_lbl.anchor_left = 0.1
-	toast_lbl.anchor_right = 0.9
-	toast_lbl.offset_top = -40
-	toast_lbl.offset_bottom = 40
+	toast_lbl.anchor_left = 0.06
+	toast_lbl.anchor_right = 0.94
+	toast_lbl.offset_top = -52
+	toast_lbl.offset_bottom = 52
+	toast_lbl.rotation_degrees = -8.0
 	toast_lbl.add_theme_color_override("font_outline_color", Color("#5a3208"))
-	toast_lbl.add_theme_constant_override("outline_size", 10)
+	toast_lbl.add_theme_constant_override("outline_size", 12)
+	toast_lbl.add_theme_color_override("font_shadow_color", Color(0.2, 0.1, 0.0, 0.35))
+	toast_lbl.add_theme_constant_override("shadow_offset_y", 4)
 	toast_lbl.visible = false
 	toast_lbl.z_index = 20
+	toast_lbl.pivot_offset = Vector2(0, 0)
 	root.add_child(toast_lbl)
 
 	fx = Control.new()
@@ -436,14 +443,16 @@ func _build_overlays(root: Control) -> void:
 	overlay_dead = _make_sheet("Tray full")
 	var d_col := VBoxContainer.new()
 	d_col.set_anchors_preset(PRESET_CENTER)
-	d_col.offset_left = -260
-	d_col.offset_right = 260
-	d_col.offset_top = -260
-	d_col.offset_bottom = 280
-	d_col.add_theme_constant_override("separation", 16)
+	d_col.offset_left = -280
+	d_col.offset_right = 280
+	d_col.offset_top = -280
+	d_col.offset_bottom = 300
+	d_col.add_theme_constant_override("separation", 14)
 	overlay_dead.add_child(d_col)
-	d_col.add_child(_label("Tray full", font_black, 56, Color.WHITE))
-	dead_sub = _label("", font_extrabold, 28, GOLD)
+	d_col.add_child(_label("Tray is full", font_bold, 26, Color(1, 1, 1, 0.78)))
+	dead_sub = _label("0", font_black, 92, Color.WHITE)
+	dead_sub.add_theme_color_override("font_shadow_color", Color(0.09, 0.14, 0.38, 0.55))
+	dead_sub.add_theme_constant_override("shadow_offset_y", 6)
 	d_col.add_child(dead_sub)
 	var revive := _gold_button("Watch to continue", 28)
 	revive.custom_minimum_size = Vector2(0, 76)
@@ -652,6 +661,7 @@ func _deal_wave() -> void:
 	_maybe_rig()
 	_refresh_free()
 	_layout_pile()
+	_play_deal_anims()
 
 
 func _build_pile() -> void:
@@ -752,8 +762,50 @@ func _can_accept(type: String) -> bool:
 	return int(live.get(type, 0)) == 2
 
 
+func _play_deal_anims() -> void:
+	var order := tiles.duplicate()
+	order.sort_custom(func(a, b):
+		if float(a.y) == float(b.y):
+			return float(a.x) < float(b.x)
+		return float(a.y) < float(b.y)
+	)
+	var n := maxi(1, order.size())
+	var step := minf(0.012, 0.40 / float(n))
+	var last_delay := 0.0
+	busy = true
+	for i in range(order.size()):
+		var tile: Dictionary = order[i]
+		var tv: TileView = nodes.get(tile.id)
+		if tv:
+			tv.play_deal(float(i) * step, Vector2(tile.x, tile.y))
+			last_delay = float(i) * step
+	get_tree().create_timer(last_delay + 0.36).timeout.connect(func() -> void:
+		if not over:
+			busy = false
+	)
+
+
 func _paint_tray(clearing_type: String = "", land_index: int = -1) -> void:
 	var counts := _tray_counts()
+	var prev: Array = []
+	if clearing_type == "":
+		for i in range(TRAY_SIZE):
+			var sl: TraySlot = slot_nodes[i]
+			if sl.type_id != "":
+				prev.append({ "type": sl.type_id, "x": sl.global_position.x, "used": false })
+	var mid_x := 0.0
+	if clearing_type != "":
+		var first := -1
+		var last := -1
+		for i in range(mini(tray.size(), TRAY_SIZE)):
+			if tray[i] == clearing_type:
+				if first == -1:
+					first = i
+				last = i
+		if first >= 0:
+			var a: Control = slot_nodes[first]
+			var b: Control = slot_nodes[last]
+			mid_x = (a.global_position.x + b.global_position.x + b.size.x) * 0.5
 	for i in range(TRAY_SIZE):
 		var slot: TraySlot = slot_nodes[i]
 		if i >= tray.size():
@@ -761,7 +813,19 @@ func _paint_tray(clearing_type: String = "", land_index: int = -1) -> void:
 			continue
 		var typ: String = tray[i]
 		var pair := typ != "" and clearing_type == "" and int(counts.get(typ, 0)) == 2
-		slot.set_chip(typ, pair, land_index == i and clearing_type == "", typ == clearing_type and typ != "")
+		var do_land := land_index == i and clearing_type == ""
+		var do_clear := typ == clearing_type and typ != ""
+		var slide_from := 0.0
+		var squeeze_x := 0.0
+		if do_clear:
+			squeeze_x = (mid_x - (slot.global_position.x + slot.size.x * 0.5)) * 0.45
+		elif not do_land:
+			for p in prev:
+				if p["type"] == typ and not bool(p["used"]):
+					p["used"] = true
+					slide_from = float(p["x"]) - slot.global_position.x
+					break
+		slot.set_chip(typ, pair, do_land, do_clear, slide_from, squeeze_x)
 
 
 func _find_tile(id: String) -> Dictionary:
@@ -819,16 +883,30 @@ func _pick_tile(tile: Dictionary) -> void:
 		flyer.set_visual(tile.type, false)
 		flyer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		flyer.size = node.size * scale_pile
+		flyer.pivot_offset = flyer.size * 0.5
 		flyer.global_position = node.global_position
 		flyer.z_index = 80
 		add_child(flyer)
 		node.visible = false
-		var tw := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-		tw.tween_property(flyer, "global_position", dest - flyer.size * 0.36, FLY_SEC)
-		tw.parallel().tween_property(flyer, "scale", Vector2(0.72, 0.72), FLY_SEC)
-		tw.parallel().tween_property(flyer, "modulate:a", 0.2, FLY_SEC)
+		var p0 := flyer.global_position + flyer.size * 0.5
+		var p1 := dest
+		var mid := (p0 + p1) * 0.5
+		mid.y -= minf(90.0, absf(p1.y - p0.y) * 0.4 + 52.0)
+		var tw := create_tween()
+		tw.tween_method(func(u: float) -> void:
+			if not is_instance_valid(flyer):
+				return
+			var e := u * u * (3.0 - 2.0 * u)
+			var a := p0.lerp(mid, e)
+			var b := mid.lerp(p1, e)
+			var pos := a.lerp(b, e)
+			flyer.global_position = pos - flyer.size * 0.5
+			var sc := 1.0 - 0.22 * e
+			flyer.scale = Vector2(sc, sc)
+		, 0.0, 1.0, FLY_SEC)
 		tw.tween_callback(func():
-			flyer.queue_free()
+			if is_instance_valid(flyer):
+				flyer.queue_free()
 			if is_instance_valid(node):
 				node.queue_free()
 			nodes.erase(tile.id)
@@ -851,7 +929,7 @@ func _resolve_tray(interval: int, insert_at: int) -> void:
 		for i in range(mini(tray.size(), TRAY_SIZE)):
 			if tray[i] == cleared:
 				var sl: Control = slot_nodes[i]
-				_burst_at(sl.global_position + sl.size * 0.5, color, 10)
+				_burst_at(sl.global_position + sl.size * 0.5, color, 14)
 		_shake()
 		var next_combo := (combo + 1) if dry == 0 and combo >= 1 else 1
 		var gained := (30 + 10 * maxi(0, next_combo - 1)) * maxi(1, next_combo)
@@ -945,7 +1023,24 @@ func _end_run(reason: String) -> void:
 	_haptic(40)
 	brain.note_game_over(score, reason)
 	_refresh_scores(false)
-	dead_sub.text = _fmt(score) + " · best " + _fmt(brain.get_high_score())
+	dead_sub.text = _fmt(score)
+	for tile in tiles:
+		if tile.get("gone", false):
+			continue
+		var n: TileView = nodes.get(tile.id)
+		if n:
+			n.set_dead(true)
+	if board:
+		var home := board.position
+		var tw := create_tween()
+		tw.tween_method(func(u: float) -> void:
+			if is_instance_valid(board):
+				board.position = home + Vector2(sin(u * 42.0) * 8.0 * (1.0 - u), 0)
+		, 0.0, 1.0, 0.32)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(board):
+				board.position = home
+		)
 	_show_overlay(overlay_dead, true)
 
 
@@ -963,6 +1058,9 @@ func _revive() -> void:
 			tray.clear()
 		if not brain.run.is_empty():
 			brain.run.deathDealt = false
+		for n in nodes.values():
+			if is_instance_valid(n):
+				n.set_dead(false)
 		_paint_tray()
 		_maybe_rig()
 		Layout.rig_board(tiles, tray, "help", _rnd())
@@ -1020,18 +1118,21 @@ func _combo_word(n: int) -> String:
 		return "Great!"
 	if n == 3:
 		return "Excellent!"
-	if n == 4:
-		return "Amazing!"
-	return "Unreal!"
+	return "Unbelievable!"
 
 
 func _toast(text: String) -> void:
 	toast_text = text
-	toast_t = 0.9
+	toast_t = 1.05
 	if toast_lbl:
 		toast_lbl.text = text
 		toast_lbl.visible = true
 		toast_lbl.modulate.a = 1.0
+		toast_lbl.pivot_offset = toast_lbl.size * 0.5
+		toast_lbl.scale = Vector2(0.42, 0.42)
+		var tw := create_tween()
+		tw.tween_property(toast_lbl, "scale", Vector2(1.1, 1.1), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(toast_lbl, "scale", Vector2.ONE, 0.12)
 
 
 func _shake() -> void:
@@ -1040,18 +1141,31 @@ func _shake() -> void:
 
 func _burst_at(global_pt: Vector2, color: Color, n: int = 10) -> void:
 	var local := fx.get_global_transform().affine_inverse() * global_pt if fx else global_pt
-	n = mini(n, 12)
+	n = mini(n, 14)
 	for i in range(n):
-		var a := TAU * float(i) / float(n) + randf() * 0.4
-		var sp := 90.0 + randf() * 140.0
+		var a := TAU * float(i) / float(n) + randf() * 0.35
+		var sp := 110.0 + randf() * 160.0
 		particles.append({
+			"kind": "shard",
 			"x": local.x, "y": local.y,
-			"vx": cos(a) * sp, "vy": sin(a) * sp - 60.0,
-			"life": 1.0, "decay": 1.3 + randf() * 0.6,
-			"size": 4.0 + randf() * 4.0, "color": color,
+			"vx": cos(a) * sp, "vy": sin(a) * sp - 80.0,
+			"life": 1.0, "decay": 1.15 + randf() * 0.55,
+			"size": 6.0 + randf() * 6.0, "color": color,
+			"rot": randf() * TAU, "vr": (randf() - 0.5) * 10.0,
 		})
-	if particles.size() > 40:
-		particles = particles.slice(particles.size() - 40)
+	for i in range(6):
+		var a2 := randf() * TAU
+		var sp2 := 70.0 + randf() * 120.0
+		particles.append({
+			"kind": "spark",
+			"x": local.x, "y": local.y,
+			"vx": cos(a2) * sp2, "vy": sin(a2) * sp2 - 90.0,
+			"life": 1.0, "decay": 1.4 + randf() * 0.5,
+			"size": 5.0 + randf() * 3.0, "color": Color("#ffe27a"),
+			"rot": 0.0, "vr": 0.0,
+		})
+	if particles.size() > 56:
+		particles = particles.slice(particles.size() - 56)
 	if fx:
 		fx.queue_redraw()
 
@@ -1063,7 +1177,8 @@ func _tick_particles(delta: float) -> void:
 		var p: Dictionary = particles[i]
 		p.x += float(p.vx) * delta
 		p.y += float(p.vy) * delta
-		p.vy = float(p.vy) + 280.0 * delta
+		p.vy = float(p.vy) + 300.0 * delta
+		p.rot = float(p.get("rot", 0.0)) + float(p.get("vr", 0.0)) * delta
 		p.life = float(p.life) - float(p.decay) * delta
 		if float(p.life) <= 0.0:
 			particles.remove_at(i)
@@ -1077,7 +1192,16 @@ func _draw_fx() -> void:
 	for p in particles:
 		var c: Color = p.color
 		c.a = clampf(float(p.life), 0.0, 1.0)
-		fx.draw_circle(Vector2(p.x, p.y), float(p.size) * (0.5 + float(p.life) * 0.5), c)
+		var s := float(p.size) * (0.5 + float(p.life) * 0.5)
+		var pos := Vector2(p.x, p.y)
+		if str(p.get("kind", "shard")) == "spark":
+			fx.draw_rect(Rect2(pos.x - s, pos.y - 1.2, s * 2.0, 2.4), c)
+			fx.draw_rect(Rect2(pos.x - 1.2, pos.y - s, 2.4, s * 2.0), c)
+		else:
+			var xf := Transform2D(float(p.get("rot", 0.0)), pos)
+			fx.draw_set_transform_matrix(xf)
+			fx.draw_rect(Rect2(Vector2(-s * 0.5, -s * 0.35), Vector2(s, s * 0.7)), c)
+			fx.draw_set_transform_matrix(Transform2D.IDENTITY)
 	for f in floaters:
 		var c2 := Color(1, 1, 1, clampf(float(f.life), 0, 1))
 		fx.draw_string(font_black, Vector2(f.x, f.y), f.text, HORIZONTAL_ALIGNMENT_CENTER, -1, 32, c2)
@@ -1202,7 +1326,7 @@ func _maybe_auto_screenshot() -> void:
 	await get_tree().process_frame
 	if _cmdline_value("--autoplay") != "":
 		_start_game()
-		await get_tree().create_timer(0.9).timeout
+		await get_tree().create_timer(1.2).timeout
 		await get_tree().process_frame
 	var img := get_viewport().get_texture().get_image()
 	if img:
@@ -1263,10 +1387,10 @@ class BoardFrame extends Control:
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
 		# Tight rounded navy board, closer to the official square cell well.
-		BlockDraw.fill_round(self, r, 22.0, Color("#1b2348"))
-		BlockDraw.fill_round(self, r.grow(-5.0), 18.0, Color("#242c54"))
+		BlockDraw.fill_round(self, r, 12.0, Color("#151a38"))
+		BlockDraw.fill_round(self, r.grow(-3.0), 10.0, Color("#242c54"))
 		# Small gold sparkles, original, scattered over the well.
-		var inner := r.grow(-16.0)
+		var inner := r.grow(-12.0)
 		for s in sparkles:
 			var p := Vector2(inner.position.x + float(s.x) * inner.size.x, inner.position.y + float(s.y) * inner.size.y)
 			var gold := Color(1, 0.92, 0.45, float(s.a))
