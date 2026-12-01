@@ -18,3 +18,22 @@ docs/*.import
 compare.png.import
 preview-menu.png.import
 preview.png.import
+
+# Release signing material — never commit.
+keys/
+*.keystore
+*.jks
+
+# Gradle / Android build template intermediates (keep the template itself).
+android/.gradle/
+android/build/.gradle/
+android/build/build/
+android/build/src/
+
+# Generated Android Gradle template (reinstalled by tools/build-release.sh).
+android/
+
+# AdMob editor leftovers
+addons/admob/downloads/
+addons/admob/assets/music.ogg
+export_presets.cfg.buildbak

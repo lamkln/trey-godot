@@ -1,54 +1,23 @@
 class_name BlockDraw
 extends Object
 
-## Plastic cube: raised body offset to leave a thick dark lip on the
-## bottom and right, lighter top-left face. Original look.
+## Draw original cube PNGs (bevel plastic, color-only).
 
 static func draw_cube(ci: CanvasItem, rect: Rect2, base: Color, buried: bool = false, gold_ring: bool = false, type_id: String = "") -> void:
-	var s := minf(rect.size.x, rect.size.y)
-	var radius := clampf(s * 0.13, 4.0, 11.0)
-	var lip_w := clampf(s * 0.16, 5.0, 13.0)
-	var lip_h := clampf(s * 0.18, 5.5, 15.0)
-	var dark := Color(base.r * 0.30, base.g * 0.24, base.b * 0.16, 1.0)
-	var mid := base
-	var face := base.lerp(Color(1, 1, 0.94), 0.12)
-	var light := base.lerp(Color(1, 1, 0.96), 0.55)
-
-	# Full-footprint lip (the dark shelf).
-	fill_round(ci, rect, radius, dark)
-
-	# Raised body, flush top-left so the lip shows only at bottom + right.
-	var body := Rect2(rect.position, Vector2(rect.size.x - lip_w, rect.size.y - lip_h))
-	fill_round(ci, body, radius, mid)
-	# Light top + left walls on the body.
-	var wall := clampf(s * 0.055, 2.0, 5.0)
-	var wall_col := base.lerp(Color(1, 1, 0.96), 0.40)
-	fill_round(ci, Rect2(body.position, Vector2(body.size.x, wall * 1.1)), radius, wall_col)
-	fill_round(ci, Rect2(body.position, Vector2(wall * 1.1, body.size.y)), radius, Color(wall_col.r, wall_col.g, wall_col.b, 0.85))
-
-	# Inner face — flatter, slightly inset.
-	var pad := clampf(s * 0.07, 2.2, 6.0)
-	var face_rect := Rect2(
-		body.position + Vector2(pad * 0.85, pad * 0.75),
-		Vector2(body.size.x - pad * 1.55, body.size.y - pad * 1.65)
-	)
-	if face_rect.size.x > 4.0 and face_rect.size.y > 4.0:
-		fill_round(ci, face_rect, maxf(2.0, radius * 0.55), face)
-		# Thin highlight dash only (no candy blob).
-		var hi := Rect2(
-			face_rect.position + Vector2(face_rect.size.x * 0.10, 1.5),
-			Vector2(face_rect.size.x * 0.46, maxf(2.0, s * 0.05))
-		)
-		fill_round(ci, hi, hi.size.y * 0.45, Color(light.r, light.g, light.b, 0.5))
-
-	if not buried and type_id != "":
-		Types.draw_glyph(ci, face_rect if face_rect.size.x > 4.0 else body, type_id)
-
+	var tex: Texture2D = Types.texture_of(type_id) if type_id != "" else null
+	if tex:
+		ci.draw_texture_rect(tex, rect, false)
+	else:
+		var s := minf(rect.size.x, rect.size.y)
+		var radius := clampf(s * 0.12, 4.0, 11.0)
+		fill_round(ci, rect, radius, base)
 	if buried:
-		fill_round(ci, rect, radius, Color(0.07, 0.09, 0.20, 0.84))
-
+		var s2 := minf(rect.size.x, rect.size.y)
+		fill_round(ci, rect, clampf(s2 * 0.12, 4.0, 11.0), Color(0.07, 0.09, 0.20, 0.72))
 	if gold_ring:
-		stroke_round(ci, rect.grow(3.0), radius + 3.0, Color(1.0, 0.82, 0.29), 3.5)
+		var s3 := minf(rect.size.x, rect.size.y)
+		var radius := clampf(s3 * 0.12, 4.0, 11.0)
+		stroke_round(ci, rect.grow(3.0), radius + 3.0, Color(1.0, 0.82, 0.29), 3.0)
 		stroke_round(ci, rect.grow(5.0), radius + 5.0, Color(1.0, 0.95, 0.63, 0.7), 1.5)
 
 

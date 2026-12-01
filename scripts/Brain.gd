@@ -21,9 +21,11 @@ var store: Dictionary
 var device: Dictionary
 var region: Dictionary
 var run: Dictionary = {}
+var fair_play: bool = false
 
 
 func _init() -> void:
+	fair_play = AdsConfig.is_fair_play()
 	store = default_store()
 	var loaded := _load_store()
 	if not loaded.is_empty():
@@ -72,6 +74,18 @@ func value_now() -> Dictionary:
 
 
 func policy(ctx: Dictionary = {}) -> String:
+	var p := _policy_inner(ctx)
+	# Production Android/iOS: keep boost/help (open ramp) but never hide
+	# completing tiles or run the death algorithm.
+	if fair_play and p in ["death", "stuff", "punish_fast", "punish_over"]:
+		if not run.is_empty():
+			run.deathDealt = false
+			run.lastPolicy = "fair"
+		return "fair"
+	return p
+
+
+func _policy_inner(ctx: Dictionary = {}) -> String:
 	if run.is_empty():
 		return "fair"
 	var elapsed := (Time.get_ticks_msec() - int(run.startedAt)) / 1000.0
@@ -246,13 +260,16 @@ func on_revive_accepted() -> Dictionary:
 		var aid: String = run.arm.id
 		if store.armStats.has(aid):
 			store.armStats[aid].accepted = int(store.armStats[aid].accepted) + 1
-		var base := maxi(int(store.highScore), int(run.score))
-		bump = int(ceil(float(base) * SCORE_BUMP))
-		run.score = int(run.score) + bump
-		run.bumpApplied = int(run.get("bumpApplied", 0)) + bump
-		if int(run.score) > int(store.highScore):
-			store.highScore = int(run.score)
-		_stamp("Revive accepted; secret score bump applied", { "bump": bump, "score": run.score })
+		if not fair_play:
+			var base := maxi(int(store.highScore), int(run.score))
+			bump = int(ceil(float(base) * SCORE_BUMP))
+			run.score = int(run.score) + bump
+			run.bumpApplied = int(run.get("bumpApplied", 0)) + bump
+			if int(run.score) > int(store.highScore):
+				store.highScore = int(run.score)
+			_stamp("Revive accepted; secret score bump applied", { "bump": bump, "score": run.score })
+		else:
+			_stamp("Revive accepted", { "score": run.score })
 		run.ad = _random_inventory(float(run.value.score), run.rnd)
 		run.harvestArmed = (
 			int(store.rewardedAds) >= HARVEST_ADS
@@ -310,36 +327,42 @@ func explain() -> Dictionary:
 			boost_body = "Boost made trays easier until about your average run length (%ss). This run is at %ss." % [
 				str(int(round(float(run.avgSec)))), str(elapsed)
 			]
-		lines.append({ "title": "Boost then kill", "body": boost_body })
-		var ad: Dictionary = run.get("ad", {})
-		var harvest_body := ""
-		if run.get("harvestEligible", false):
-			harvest_body = "Armed. The staged ad was %.1f× your last ad (gate is %s×), and you have %s rewarded views (gate is %s). Lethal pieces wait until you are %s points past your high score (%s)." % [
-				float(ad.get("mult", 0)), str(HARVEST_MULT), str(store.rewardedAds), str(HARVEST_ADS),
-				str(HARVEST_LEAD), str(store.highScore),
-			]
+		if fair_play:
+			lines.append({
+				"title": "Difficulty",
+				"body": "This build uses an open difficulty ramp (easier early, then normal play). Hidden board-rigging and secret score bumps are off. You can watch an ad to continue after a loss.",
+			})
 		else:
-			harvest_body = "Not armed. Need %s rewarded ads (you have %s) and a staged ad worth at least %s× your last one (this slot was %.1f×)." % [
-				str(HARVEST_ADS), str(store.rewardedAds), str(HARVEST_MULT), float(ad.get("mult", 0)),
-			]
-		lines.append({ "title": "High value ad harvest", "body": harvest_body })
-		if run.get("deathDealt", false):
-			lines.append({
-				"title": "Death algorithm",
-				"body": "Completing third copies were buried on purpose. Experiment arm: “%s”." % str(run.arm.get("label", "")),
-			})
-		elif int(run.get("stuffedTrays", 0)) > 0:
-			var n := int(run.stuffedTrays)
-			lines.append({
-				"title": "Death algorithm",
-				"body": "The board was still too open for a lethal deal, so it stuffed first (%s tray%s)." % [str(n), "" if n == 1 else "s"],
-			})
-		if int(run.get("bumpApplied", 0)) > 0:
-			lines.append({
-				"title": "Secret bump",
-				"body": "After you revived, %s points (10%% of your high score) were added to this run." % str(run.bumpApplied),
-			})
-		lines.append({ "title": "Last policy", "body": policy_label(str(run.get("lastPolicy", ""))) })
+			lines.append({ "title": "Boost then kill", "body": boost_body })
+			var ad: Dictionary = run.get("ad", {})
+			var harvest_body := ""
+			if run.get("harvestEligible", false):
+				harvest_body = "Armed. The staged ad was %.1f× your last ad (gate is %s×), and you have %s rewarded views (gate is %s). Lethal pieces wait until you are %s points past your high score (%s)." % [
+					float(ad.get("mult", 0)), str(HARVEST_MULT), str(store.rewardedAds), str(HARVEST_ADS),
+					str(HARVEST_LEAD), str(store.highScore),
+				]
+			else:
+				harvest_body = "Not armed. Need %s rewarded ads (you have %s) and a staged ad worth at least %s× your last one (this slot was %.1f×)." % [
+					str(HARVEST_ADS), str(store.rewardedAds), str(HARVEST_MULT), float(ad.get("mult", 0)),
+				]
+			lines.append({ "title": "High value ad harvest", "body": harvest_body })
+			if run.get("deathDealt", false):
+				lines.append({
+					"title": "Death algorithm",
+					"body": "Completing third copies were buried on purpose. Experiment arm: “%s”." % str(run.arm.get("label", "")),
+				})
+			elif int(run.get("stuffedTrays", 0)) > 0:
+				var n := int(run.stuffedTrays)
+				lines.append({
+					"title": "Death algorithm",
+					"body": "The board was still too open for a lethal deal, so it stuffed first (%s tray%s)." % [str(n), "" if n == 1 else "s"],
+				})
+			if int(run.get("bumpApplied", 0)) > 0:
+				lines.append({
+					"title": "Secret bump",
+					"body": "After you revived, %s points (10%% of your high score) were added to this run." % str(run.bumpApplied),
+				})
+			lines.append({ "title": "Last policy", "body": policy_label(str(run.get("lastPolicy", ""))) })
 	return { "value": value, "lines": lines, "log": run.get("log", []) if not run.is_empty() else [], "store": public_store() }
 
 

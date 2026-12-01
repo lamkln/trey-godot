@@ -2,10 +2,11 @@
 
 A free triple-tile puzzle for the phone. Tap uncovered tiles from a layered pile into a 7-slot tray. Three of a kind clear.
 
-This is a Godot 4.3 (GDScript) port of the web game at [lamkln/trey](https://github.com/lamkln/trey). Same mechanic, same local “ad harvest” loop, fake ads only.
+This is a Godot 4.3 (GDScript) port of the web game at [lamkln/trey](https://github.com/lamkln/trey). Same mechanic. The web / desktop demo still uses the local “ad harvest” loop and fake ads. The Android release is Play-policy-safe: continue offers, frequency-capped interstitials, and an open difficulty ramp — hidden board-rigging and the secret score bump are off.
 
 **Play the web build:** <https://lamkln.github.io/trey-godot/>  
-**Android debug APK:** <https://github.com/lamkln/trey-godot/releases/latest>
+**Android release (AAB + APK):** see GitHub Releases  
+**Privacy policy:** <https://lamkln.github.io/trey-godot/privacy.html>
 
 Not affiliated with Block Blast or any commercial title. The look is original artwork inspired by bright plastic puzzle cubes. No official assets, names, or logos are used.
 
@@ -14,9 +15,10 @@ Not affiliated with Block Blast or any commercial title. The look is original ar
 - Layered pile, only uncovered tiles are tappable
 - 7-slot tray, identical types group, three of a kind clear
 - Combos, particles, screen shake, generated sounds, optional vibration
-- Local difficulty brain (`user://trey-brain-v1.json`): boost, harvest past your high score + 1,000, then a stuffed tray and a “Watch to continue” offer
-- Simulated ads (nothing is for sale, nothing leaves the device)
-- “What happened?” explains how the last run was rigged
+- Local difficulty brain (`user://trey-brain-v1.json`)
+- Android: real AdMob rewarded ads for “Watch to continue”, and capped interstitials between runs (test ad units until you fill in `config/ads.gd`)
+- Web / desktop demo: fake ads and the original harvest loop, nothing leaves the device
+- “What happened?” explains the last run
 
 ## Look notes
 
@@ -41,7 +43,13 @@ Headless export (templates for 4.3.stable already required):
 
 ```
 godot --headless --path . --export-release "Web" docs/index.html
-godot --headless --path . --export-debug "Android" build/android/trey-debug.apk
+./tools/build-release.sh   # signed AAB + APK (keystore in keys/, gitignored)
 ```
+
+## Production ads
+
+Edit **one file**: [`config/ads.gd`](config/ads.gd). It currently uses Google’s official test AdMob app ID and unit IDs. When you have a real AdMob app for `com.lamkln.trey`, paste the app ID plus the rewarded and interstitial unit IDs there and set `USE_TEST_ADS` to `false`. The release build script copies the app ID into the plugin config.
+
+The release keystore lives at `keys/trey-release.keystore` (not in git). Keep a private backup of the keystore and its password; losing them means you cannot update the Play listing with the same signing key.
 
 Nunito is included under the SIL Open Font License (see `assets/fonts/OFL.txt`).

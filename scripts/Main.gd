@@ -250,15 +250,27 @@ func _build_menu(root: Control) -> void:
 	col.anchor_bottom = 0.5
 	col.offset_left = -260
 	col.offset_right = 260
-	col.offset_top = -280
-	col.offset_bottom = 280
+	col.offset_top = -360
+	col.offset_bottom = 360
 	col.add_theme_constant_override("separation", 22)
 	root.add_child(col)
 
+	var logo := HBoxContainer.new()
+	logo.alignment = BoxContainer.ALIGNMENT_CENTER
+	logo.add_theme_constant_override("separation", 10)
+	for tid in ["yellow", "green", "blue"]:
+		var img := TextureRect.new()
+		img.texture = Types.texture_of(tid)
+		img.custom_minimum_size = Vector2(72, 72)
+		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		logo.add_child(img)
+	col.add_child(logo)
 	var title := _label("TREY", font_black, 96, Color.WHITE)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
-	var sub := _label("Match three. The ads are fake.", font_bold, 22, Color(1, 1, 1, 0.8))
+	var tag := "Match three. Watch an ad to continue." if AdsConfig.is_fair_play() else "Match three. Ads in this demo are fake."
+	var sub := _label(tag, font_bold, 22, Color(1, 1, 1, 0.8))
 	col.add_child(sub)
 	menu_best = _label("No runs yet", font_extrabold, 28, GOLD)
 	col.add_child(menu_best)
@@ -269,6 +281,9 @@ func _build_menu(root: Control) -> void:
 	var about_btn := _ghost_button("How it works")
 	about_btn.pressed.connect(func(): _show_overlay(overlay_about, true))
 	col.add_child(about_btn)
+	var privacy_btn := _ghost_button("Privacy policy")
+	privacy_btn.pressed.connect(func(): OS.shell_open(AdsConfig.PRIVACY_POLICY_URL))
+	col.add_child(privacy_btn)
 
 
 func _build_play(root: Control) -> void:
@@ -399,9 +414,9 @@ func _build_overlays(root: Control) -> void:
 	overlay_settings.add_child(s_col)
 	var home := _ghost_button("Home")
 	home.pressed.connect(func():
+		_abandon_run("quit")
 		_close_overlays()
-		_show_screen("menu")
-		_refresh_scores(false)
+		_go_to_menu()
 	)
 	s_col.add_child(home)
 	mute_btn = _ghost_button("Sound on")
@@ -410,6 +425,9 @@ func _build_overlays(root: Control) -> void:
 	var restart := _ghost_button("Restart")
 	restart.pressed.connect(_start_game)
 	s_col.add_child(restart)
+	var privacy := _ghost_button("Privacy policy")
+	privacy.pressed.connect(func(): OS.shell_open(AdsConfig.PRIVACY_POLICY_URL))
+	s_col.add_child(privacy)
 	var close_s := _ghost_button("Close")
 	close_s.pressed.connect(_close_overlays)
 	s_col.add_child(close_s)
@@ -472,10 +490,13 @@ func _build_overlays(root: Control) -> void:
 	a_col.add_theme_constant_override("separation", 14)
 	overlay_about.add_child(a_col)
 	a_col.add_child(_label("Trey", font_black, 48, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT))
-	var about_txt := _label(
-		"Tap uncovered tiles into the 7-slot tray. Three of a kind clear. Ads are simulated — nothing is for sale, and nothing leaves your device.\n\nThe difficulty follows a local “ad harvest” loop: easier while you are under your usual run, then a push past your high score, then a stuffed tray and a watch-to-continue offer.\n\nOriginal game. Not affiliated with Block Blast or any commercial title. Look is original artwork inspired by bright puzzle cubes, not copied assets.",
-		font_bold, 22, Color(1, 1, 1, 0.92), HORIZONTAL_ALIGNMENT_LEFT
-	)
+	var about_body := "Tap uncovered tiles into the 7-slot tray. Three of a kind clear.\n\n"
+	if AdsConfig.is_fair_play():
+		about_body += "Watch a short ad to continue after a full tray. An interstitial may appear between runs, no more often than once every couple of minutes. Difficulty starts easier, then plays fair — the board is not secretly rigged around ads.\n\nAds are served by Google AdMob. See the privacy policy in Settings."
+	else:
+		about_body += "Ads in this demo are simulated — nothing is for sale, and nothing leaves your device.\n\nThe difficulty follows a local “ad harvest” loop: easier while you are under your usual run, then a push past your high score, then a stuffed tray and a watch-to-continue offer."
+	about_body += "\n\nOriginal game. Not affiliated with Block Blast or any commercial title. Look is original artwork inspired by bright puzzle cubes, not copied assets."
+	var about_txt := _label(about_body, font_bold, 22, Color(1, 1, 1, 0.92), HORIZONTAL_ALIGNMENT_LEFT)
 	about_txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	about_txt.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	a_col.add_child(about_txt)
@@ -579,7 +600,26 @@ func _current_policy() -> String:
 	return brain.policy({ "trayCount": tray.size() })
 
 
+func _abandon_run(reason: String) -> void:
+	if not over and not brain.run.is_empty():
+		brain.note_game_over(score, reason)
+		over = true
+
+
+func _go_to_menu() -> void:
+	# Interstitial only on natural breaks, frequency-capped, never right after a rewarded ad.
+	if AdService.is_live():
+		AdService.maybe_show_interstitial(func() -> void:
+			_show_screen("menu")
+			_refresh_scores(false)
+		)
+	else:
+		_show_screen("menu")
+		_refresh_scores(false)
+
+
 func _start_game() -> void:
+	_abandon_run("restart")
 	_close_overlays()
 	brain.start_run()
 	tiles.clear()
@@ -912,7 +952,7 @@ func _end_run(reason: String) -> void:
 func _revive() -> void:
 	_show_overlay(overlay_dead, false)
 	var ad: Dictionary = brain.peek_ad()
-	_play_ad(ad, func(_skipped: bool) -> void:
+	var grant := func() -> void:
 		var result := brain.on_revive_accepted()
 		score = int(result.score)
 		over = false
@@ -928,14 +968,24 @@ func _revive() -> void:
 		Layout.rig_board(tiles, tray, "help", _rnd())
 		_refresh_free()
 		_refresh_scores()
-	)
+	if AdService.is_live():
+		AdService.show_rewarded(func(earned: bool) -> void:
+			if earned:
+				grant.call()
+			else:
+				_show_overlay(overlay_dead, true)
+		)
+	else:
+		# Web / desktop demo: simulated ad. Closing it still grants the continue.
+		_play_ad(ad, func(_skipped: bool) -> void:
+			grant.call()
+		)
 
 
 func _finish_run() -> void:
 	brain.on_revive_declined()
 	_show_overlay(overlay_dead, false)
-	_show_screen("menu")
-	_refresh_scores(false)
+	_go_to_menu()
 
 
 func _show_explain() -> void:
@@ -1164,62 +1214,24 @@ func _maybe_auto_screenshot() -> void:
 # --- decorative controls -------------------------------------------------
 
 class CrownIcon extends Control:
+	var _tex: Texture2D
+
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tex = load("res://assets/ui/crown.png")
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_RESIZED:
 			queue_redraw()
 
-	func _orb(cx: float, cy: float, r: float, gold: Color, deep: Color, lite: Color) -> void:
-		draw_circle(Vector2(cx, cy + 2.0), r, deep)
-		draw_circle(Vector2(cx, cy), r * 0.92, gold)
-		draw_circle(Vector2(cx - r * 0.28, cy - r * 0.32), r * 0.34, lite)
-
 	func _draw() -> void:
-		var w := size.x
-		var h := size.y
-		var gold := Color("#ffd24a")
-		var deep := Color("#c47a10")
-		var lite := Color("#fff3a8")
-		# Five points (back, under the band).
-		var tips: Array = [
-			[0.13, 0.40, 0.10],
-			[0.31, 0.24, 0.10],
-			[0.50, 0.08, 0.13],
-			[0.69, 0.24, 0.10],
-			[0.87, 0.40, 0.10],
-		]
-		for tip in tips:
-			var cx: float = w * float(tip[0])
-			var top: float = h * float(tip[1])
-			var half: float = w * float(tip[2])
-			var pts := PackedVector2Array([
-				Vector2(cx - half, h * 0.68),
-				Vector2(cx, top),
-				Vector2(cx + half, h * 0.68),
-			])
-			draw_colored_polygon(pts, deep)
-			var pts2 := PackedVector2Array([
-				Vector2(cx - half * 0.86, h * 0.66),
-				Vector2(cx, top + 2.0),
-				Vector2(cx + half * 0.86, h * 0.66),
-			])
-			draw_colored_polygon(pts2, gold if float(tip[0]) != 0.5 else lite)
-		# Band sits over the point bases.
-		var band := Rect2(w * 0.05, h * 0.60, w * 0.90, h * 0.30)
-		BlockDraw.fill_round(self, Rect2(band.position + Vector2(0, 5), band.size), 10.0, deep)
-		BlockDraw.fill_round(self, band, 10.0, gold)
-		BlockDraw.fill_round(self, Rect2(band.position + Vector2(12, 5), Vector2(band.size.x * 0.40, 6)), 3.0, lite)
-		# Orbs last, on the tips.
-		_orb(w * 0.13, h * 0.40, w * 0.085, gold, deep, lite)
-		_orb(w * 0.31, h * 0.24, w * 0.085, gold, deep, lite)
-		_orb(w * 0.50, h * 0.08, w * 0.11, lite, deep, Color.WHITE)
-		_orb(w * 0.69, h * 0.24, w * 0.085, gold, deep, lite)
-		_orb(w * 0.87, h * 0.40, w * 0.085, gold, deep, lite)
+		if _tex:
+			draw_texture_rect(_tex, Rect2(Vector2.ZERO, size), false)
 
 
 class GearButton extends Button:
+	var _tex: Texture2D
+
 	func _ready() -> void:
 		flat = true
 		text = ""
@@ -1229,33 +1241,16 @@ class GearButton extends Button:
 		add_theme_stylebox_override("pressed", empty)
 		add_theme_stylebox_override("focus", empty)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		_tex = load("res://assets/ui/gear.png")
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_RESIZED:
 			queue_redraw()
 
 	func _draw() -> void:
-		# Thin outlined cog, light on the indigo field.
-		var c := size * 0.5
-		var r := minf(size.x, size.y) * 0.32
-		var col := Color(0.85, 0.90, 1.0, 0.95)
-		var teeth := 8
-		var pts := PackedVector2Array()
-		for i in range(teeth * 2):
-			var a := TAU * float(i) / float(teeth * 2) - PI * 0.5
-			var rad := r * (1.22 if i % 2 == 0 else 0.82)
-			# Flatten teeth a little.
-			if i % 2 == 0:
-				var a0 := a - 0.13
-				var a1 := a + 0.13
-				pts.append(c + Vector2(cos(a0), sin(a0)) * rad)
-				pts.append(c + Vector2(cos(a1), sin(a1)) * rad)
-			else:
-				pts.append(c + Vector2(cos(a), sin(a)) * rad)
-		if pts.size() >= 2:
-			pts.append(pts[0])
-			draw_polyline(pts, col, 3.0, true)
-		draw_arc(c, r * 0.38, 0, TAU, 32, col, 3.0, true)
+		if _tex:
+			var pad := size * 0.12
+			draw_texture_rect(_tex, Rect2(pad, size - pad * 2.0), false)
 
 
 class BoardFrame extends Control:
