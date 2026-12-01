@@ -1,0 +1,16 @@
+.godot/
+*.translation
+export.cfg
+*.apk
+*.aab
+*.ipa
+*.exe
+build/android/
+*.log
+.DS_Store
+# Web export lives in docs/ and must be committed for GitHub Pages.
+# Ignore loose packs elsewhere only:
+/*.pck
+
+# Godot may import files dropped in docs/; they are not needed on Pages.
+docs/*.import
